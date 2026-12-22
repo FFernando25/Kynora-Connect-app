@@ -4,43 +4,41 @@ on:
   push:
     branches: [main]
     paths:
-      - 'source/kynora-connect-v0.5.1.tar.gz'
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'app/**'
       - '.github/workflows/android-ci.yml'
-  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  workflow_dispatch
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    if: ${{ hashFiles('gradlew') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-      - name: Expand Android source archive
-        run: |
-          tar -xzf source/kynora-connect-v0.5.1.tar.gz --exclude='./README.md' -C .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore: expand KYNORA CONNECT v0.5.1 source [skip ci]" || true
-          git push
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Grant execute permission
+        run: chmod +x ./gradlew
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
+        run: ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: kynora-connect-v0.5.1-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: kynora-connect-debug-apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
