@@ -1,4 +1,5 @@
 name: Build KYNORA CONNECT APK
+# Compila o código-fonte arquivado na raiz do repositório.
 on:
   push:
     branches: [main]
